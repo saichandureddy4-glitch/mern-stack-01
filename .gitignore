@@ -19,3 +19,9 @@ npm-debug.log*
 Thumbs.db
 coverage/
 .vscode/settings.json
+
+# Object file
+*.o
+
+# Ada Library Information
+*.ali

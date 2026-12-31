@@ -1,4 +1,6 @@
-# ExpenseLens — Personal & Team Expense Tracker (MERN Stack)
+# mern-stack-01
+
+## ExpenseLens — Personal & Team Expense Tracker (MERN Stack)
 
 **ExpenseLens** is a full-stack personal and team expense management web application built with **MongoDB, Express.js, React.js, and Node.js**. It helps individuals and small engineering teams unify personal spending, team expense claims, monthly category budgets, and recurring SaaS/utility renewals in one clean workspace.
 
