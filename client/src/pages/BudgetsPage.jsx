@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Target, Pencil, Trash2 } from 'lucide-react';
-import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import BudgetModal from '../components/BudgetModal';
@@ -10,7 +9,7 @@ import EmptyState from '../components/EmptyState';
 import { currentMonthKey, formatCurrency, formatMonthLabel } from '../utils/format';
 
 export default function BudgetsPage() {
-  const { user } = useAuth();
+  const { user, api } = useAuth();
   const toast = useToast();
   const currency = user?.currency || 'INR';
 
@@ -31,7 +30,7 @@ export default function BudgetsPage() {
     } finally {
       setLoading(false);
     }
-  }, [month, toast]);
+  }, [api, month, toast]);
 
   useEffect(() => {
     loadBudgets();
@@ -58,9 +57,9 @@ export default function BudgetsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="page-heading">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-stone-900">
+          <h1>
             Monthly Budgets
           </h1>
           <p className="text-sm text-stone-500 mt-0.5">
@@ -70,10 +69,10 @@ export default function BudgetsPage() {
 
         <div className="flex items-center gap-2">
           <input
-            type="month"
+            type="month" aria-label="Budget month"
             value={month}
-            onChange={(e) => setMonth(e.target.value)}
-            className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-700"
+            onChange={(e) => { if (e.target.value) setMonth(e.target.value); }}
+            className="min-h-10 rounded-[10px] border border-stone-200 bg-white px-3 text-xs font-bold text-stone-800"
           />
           <button
             type="button"
@@ -81,7 +80,7 @@ export default function BudgetsPage() {
               setEditing(null);
               setModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+            className="button-primary"
           >
             <Plus className="h-3.5 w-3.5" />
             Set budget
@@ -90,7 +89,7 @@ export default function BudgetsPage() {
       </div>
 
       {loading ? (
-        <div className="rounded-2xl bg-white border border-stone-200 p-12 text-center text-sm text-stone-500">
+        <div className="surface p-12 text-center text-sm text-stone-500">
           Loading budgets...
         </div>
       ) : budgets.length === 0 ? (
@@ -105,7 +104,7 @@ export default function BudgetsPage() {
                 setEditing(null);
                 setModalOpen(true);
               }}
-              className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+              className="button-primary"
             >
               Set first budget
             </button>
@@ -116,7 +115,7 @@ export default function BudgetsPage() {
           {budgets.map((b) => (
             <div
               key={b._id}
-              className="rounded-2xl bg-white border border-stone-200 p-5 shadow-card space-y-4"
+              className="surface p-5 space-y-4"
             >
               <div className="flex items-center justify-between gap-3">
                 <p className="text-xs text-stone-500">

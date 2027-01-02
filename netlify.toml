@@ -1,0 +1,8 @@
+[build]
+  command = "npm --prefix server ci --omit=dev && npm --prefix client ci --include=dev && npm run build"
+  publish = "client/dist"
+  functions = "server/functions"
+
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["express", "mongoose"]

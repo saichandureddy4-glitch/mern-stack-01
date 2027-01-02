@@ -6,10 +6,10 @@ export function ProtectedRoute({ adminOnly = false }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin" />
-          <p className="text-sm text-slate-500 font-medium">Loading workspace...</p>
+      <div className="flex min-h-screen items-center justify-center">
+        <div role="status" className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
+          <p className="text-sm font-medium text-stone-600">Loading workspace…</p>
         </div>
       </div>
     );

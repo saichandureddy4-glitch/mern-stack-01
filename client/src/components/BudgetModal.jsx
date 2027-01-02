@@ -62,16 +62,16 @@ export default function BudgetModal({ open, budget, defaultMonth, onClose, onSav
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 shadow-modal border border-slate-200">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-          <h2 className="text-lg font-semibold text-slate-900">
+      <div className="fixed inset-0 bg-[#1c103c]/50 backdrop-blur-sm" onClick={onClose} />
+      <div role="dialog" aria-labelledby="budget-dialog-title" className="surface relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto p-4 shadow-modal sm:p-6">
+        <div className="flex items-center justify-between border-b border-stone-100 pb-4">
+          <h2 id="budget-dialog-title" className="text-lg font-extrabold tracking-tight text-stone-900">
             {budget ? 'Update Monthly Budget' : 'Set Monthly Budget'}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Close dialog" className="rounded-lg p-1 text-stone-600 hover:bg-stone-100 hover:text-stone-700"
           >
             <X className="h-5 w-5" />
           </button>
@@ -85,17 +85,18 @@ export default function BudgetModal({ open, budget, defaultMonth, onClose, onSav
           )}
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1.5">Scope</label>
-            <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
+            <label className="block text-xs font-medium text-stone-600 mb-1.5">Scope</label>
+            <div role="group" aria-label="Budget scope" className="grid grid-cols-2 gap-2 rounded-xl bg-stone-100 p-1">
               {['personal', 'team'].map((s) => (
                 <button
                   key={s}
                   type="button"
+                  aria-pressed={form.scope === s}
                   onClick={() => setForm((prev) => ({ ...prev, scope: s }))}
                   className={`rounded-lg py-1.5 text-sm font-medium capitalize transition-all ${
                     form.scope === s
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white font-bold text-brand-800 shadow-sm'
+                      : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
                   {s}
@@ -105,11 +106,11 @@ export default function BudgetModal({ open, budget, defaultMonth, onClose, onSav
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Category</label>
+            <label className="block text-xs font-medium text-stone-600 mb-1">Category</label>
             <select
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+              className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm bg-white focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
             >
               {BUDGET_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -121,18 +122,18 @@ export default function BudgetModal({ open, budget, defaultMonth, onClose, onSav
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Month</label>
+              <label className="block text-xs font-medium text-stone-600 mb-1">Month</label>
               <input
                 type="month"
                 required
                 value={form.month}
                 onChange={(e) => setForm({ ...form, month: e.target.value })}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Limit Amount</label>
+              <label className="block text-xs font-medium text-stone-600 mb-1">Limit Amount</label>
               <input
                 type="number"
                 min="1"
@@ -141,7 +142,7 @@ export default function BudgetModal({ open, budget, defaultMonth, onClose, onSav
                 value={form.limitAmount}
                 onChange={(e) => setForm({ ...form, limitAmount: e.target.value })}
                 placeholder="15000"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm tabular-nums focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm tabular-nums focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
               />
             </div>
           </div>
@@ -150,14 +151,14 @@ export default function BudgetModal({ open, budget, defaultMonth, onClose, onSav
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-xl border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-xl bg-emerald-700 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+              className="button-primary"
             >
               {submitting ? 'Saving...' : 'Save Budget'}
             </button>

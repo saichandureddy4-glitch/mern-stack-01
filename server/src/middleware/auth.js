@@ -57,6 +57,7 @@ const protect = asyncHandler(async (req, _res, next) => {
   }
 
   req.user = user;
+  req.tokenPayload = decoded;
   next();
 });
 

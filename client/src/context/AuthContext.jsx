@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import api from '../api/client';
+import { demoApi, demoOnly, endDemo, getDemoMember, startDemo } from '../api/demo';
+import { decodeJwtPayload } from '../utils/format';
 
 const AuthContext = createContext(null);
 
@@ -8,6 +10,12 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   const refreshProfile = useCallback(async () => {
+    const demo = getDemoMember();
+    if (demo || demoOnly) {
+      setUser(demo);
+      setLoading(false);
+      return;
+    }
     const token = localStorage.getItem('expenselens_token');
     if (!token) {
       setUser(null);
@@ -29,8 +37,35 @@ export function AuthProvider({ children }) {
     refreshProfile();
   }, [refreshProfile]);
 
+  // Auto sign-out the moment the real session token expires
+  useEffect(() => {
+    if (!user || user.isDemo) return undefined;
+    const payload = decodeJwtPayload(localStorage.getItem('expenselens_token'));
+    if (!payload?.exp) return undefined;
+    const remaining = payload.exp * 1000 - Date.now();
+    if (remaining <= 0) {
+      localStorage.removeItem('expenselens_token');
+      setUser(null);
+      return undefined;
+    }
+    const timer = setTimeout(
+      () => {
+        localStorage.removeItem('expenselens_token');
+        setUser(null);
+      },
+      Math.min(remaining, 2147483647)
+    );
+    return () => clearTimeout(timer);
+  }, [user]);
+
   const login = async (credentials) => {
     const { data } = await api.post('/auth/login', credentials);
+    if (data.isDemo) {
+      localStorage.removeItem('expenselens_token');
+      const member = startDemo(credentials.email.trim().toLowerCase());
+      setUser(member);
+      return member;
+    }
     localStorage.setItem('expenselens_token', data.token);
     setUser(data.user);
     return data.user;
@@ -43,7 +78,16 @@ export function AuthProvider({ children }) {
     return data.user;
   };
 
+  const openDemo = () => {
+    setUser(startDemo());
+  };
+
   const logout = async () => {
+    if (user?.isDemo) {
+      endDemo();
+      setUser(null);
+      return;
+    }
     try {
       await api.post('/auth/logout');
     } catch {
@@ -58,6 +102,8 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider
       value={{
         user,
+        api: user?.isDemo ? demoApi : api,
+        openDemo,
         loading,
         login,
         register,

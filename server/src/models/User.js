@@ -42,6 +42,22 @@ const userSchema = new mongoose.Schema(
       maxlength: [60, 'Team name cannot exceed 60 characters'],
       default: 'Core Engineering',
     },
+    // Real login activity (set on register/login, exposed via /auth/me & /auth/session)
+    lastLoginAt: {
+      type: Date,
+      default: null,
+    },
+    loginCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    lastLoginIp: {
+      type: String,
+      trim: true,
+      maxlength: 64,
+      default: '',
+    },
   },
   {
     timestamps: true,

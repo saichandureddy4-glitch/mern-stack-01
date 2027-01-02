@@ -185,8 +185,9 @@ const updateExpense = asyncHandler(async (req, res) => {
   }
 
   const isOwner = expense.user.toString() === req.user._id.toString();
-  if (!isOwner && req.user.role !== 'admin') {
-    throw new ApiError(403, 'You can only edit your own expenses.');
+  const isAdminEditingTeam = req.user.role === 'admin' && expense.scope === 'team';
+  if (!isOwner && !isAdminEditingTeam) {
+    throw new ApiError(403, 'You can only edit your own expenses or team expenses.');
   }
 
   const editableFields = [
@@ -216,7 +217,10 @@ const updateExpense = asyncHandler(async (req, res) => {
     expense.teamName = req.user.teamName || 'Core Engineering';
   }
 
-  // Only admins can explicitly override team approval status
+  if (expense.scope === 'team' && req.user.role !== 'admin') {
+    expense.status = 'pending';
+  }
+
   if (req.body.status !== undefined && req.user.role === 'admin') {
     expense.status = req.body.status;
   }

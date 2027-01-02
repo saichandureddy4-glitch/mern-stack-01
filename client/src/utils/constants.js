@@ -31,17 +31,17 @@ export const CURRENCIES = [
 ];
 
 export const CATEGORY_COLORS = {
-  'Cloud & Infra': '#0EA5E9',
-  'SaaS & Tools': '#6366F1',
-  'Food & Dining': '#F59E0B',
-  Travel: '#10B981',
-  Utilities: '#14B8A6',
-  Housing: '#8B5CF6',
-  Health: '#EC4899',
-  Office: '#64748B',
-  Entertainment: '#F97316',
-  Education: '#3B82F6',
-  Other: '#94A3B8',
+  'Cloud & Infra': '#4a96d0',
+  'SaaS & Tools': '#9679ed',
+  'Food & Dining': '#e8a84f',
+  Travel: '#2fa688',
+  Utilities: '#35a9bc',
+  Housing: '#6946db',
+  Health: '#df7aa5',
+  Office: '#736d95',
+  Entertainment: '#de7f64',
+  Education: '#687ee1',
+  Other: '#a397ba',
 };
 
 export const STATUS_STYLES = {

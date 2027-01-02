@@ -1,3 +1,5 @@
+const path = require('path');
+const fs = require('fs');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -68,6 +70,15 @@ function createApp() {
   app.use('/api/budgets', budgetRoutes);
   app.use('/api/analytics', analyticsRoutes);
   app.use('/api/admin', adminRoutes);
+
+  // Serve built React SPA when running as a unified single-origin app
+  const clientDistPath = path.resolve(__dirname, '../../client/dist');
+  if ((NODE_ENV === 'production' || process.env.SERVE_CLIENT === 'true') && fs.existsSync(clientDistPath)) {
+    app.use(express.static(clientDistPath));
+    app.get(/^(?!\/api).*/, (_req, res) => {
+      res.sendFile(path.join(clientDistPath, 'index.html'));
+    });
+  }
 
   app.use(notFound);
   app.use(errorHandler);

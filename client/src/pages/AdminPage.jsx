@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { ClipboardCheck, ShieldCheck, UsersRound, Wallet } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import StatCard from '../components/StatCard';
 import { STATUS_STYLES } from '../utils/constants';
 import { formatCurrency, formatDate } from '../utils/format';
 
@@ -63,48 +64,32 @@ export default function AdminPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-stone-900">
-          Team Admin
-        </h1>
-        <p className="text-sm text-stone-500 mt-0.5">
-          Review team expense claims and manage workspace member roles
-        </p>
-      </div>
+      <header className="page-heading">
+        <div>
+          <h1>Team admin</h1>
+          <p>Review expense claims and manage member roles.</p>
+        </div>
+      </header>
 
-      {/* Overview Stats */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl bg-white border border-stone-200 p-5 shadow-card">
-          <p className="text-xs font-medium text-stone-500">Workspace Members</p>
-          <p className="mt-2 font-mono text-2xl font-semibold text-stone-900">
-            {loading ? '—' : overview?.totalUsers ?? 0}
-          </p>
-        </div>
-        <div className="rounded-2xl bg-white border border-stone-200 p-5 shadow-card">
-          <p className="text-xs font-medium text-stone-500">Pending Review</p>
-          <p className="mt-2 font-mono text-2xl font-semibold text-amber-700">
-            {loading ? '—' : overview?.pendingApprovals ?? 0}
-          </p>
-          <p className="mt-1 text-xs text-stone-500">
-            {overview ? `${formatCurrency(overview.pendingAmount, currency)} awaiting decision` : ''}
-          </p>
-        </div>
-        <div className="rounded-2xl bg-white border border-stone-200 p-5 shadow-card">
-          <p className="text-xs font-medium text-stone-500">Approved Team Spend</p>
-          <p className="mt-2 font-mono text-2xl font-semibold text-emerald-800">
-            {loading ? '—' : formatCurrency(overview?.approvedAmount || 0, currency)}
-          </p>
-        </div>
+      <div className="dashboard-stats">
+        <StatCard title="Workspace members" icon={UsersRound}
+          value={loading ? '—' : overview?.totalUsers ?? 0} />
+        <StatCard title="Pending review" icon={ClipboardCheck} accent="amber"
+          value={loading ? '—' : overview?.pendingApprovals ?? 0}
+          subtitle={overview && `${formatCurrency(overview.pendingAmount, currency)} awaiting decision`} />
+        <StatCard title="Approved team spend" icon={Wallet} accent="teal"
+          value={loading ? '—' : formatCurrency(overview?.approvedAmount || 0, currency)} />
       </div>
 
       {/* Team Expense Approvals */}
-      <div className="rounded-2xl bg-white border border-stone-200 shadow-card overflow-hidden">
+      <div className="surface overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-5 py-4 border-b border-stone-200">
           <div>
             <h2 className="text-sm font-semibold text-stone-900">Team Expense Queue</h2>
             <p className="text-xs text-stone-500">Approve or reimburse submitted team expenses</p>
           </div>
           <select
+            aria-label="Filter team expenses by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-medium bg-white"
@@ -192,7 +177,7 @@ export default function AdminPage() {
       </div>
 
       {/* Users Table */}
-      <div className="rounded-2xl bg-white border border-stone-200 shadow-card overflow-hidden">
+      <div className="surface overflow-hidden">
         <div className="px-5 py-4 border-b border-stone-200 flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-emerald-700" />
           <h2 className="text-sm font-semibold text-stone-900">Members &amp; Roles</h2>

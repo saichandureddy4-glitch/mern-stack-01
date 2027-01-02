@@ -17,7 +17,7 @@ if (!JWT_SECRET || JWT_SECRET.length < 16) {
   console.warn(
     '[env] WARNING: Using a development fallback JWT_SECRET. Set JWT_SECRET in server/.env before deploying.'
   );
-  JWT_SECRET = 'expenselens_dev_only_secret_change_me_in_prod';
+  JWT_SECRET = require('node:crypto').randomBytes(32).toString('hex');
 }
 
 const CLIENT_ORIGINS = (process.env.CLIENT_URL || 'http://localhost:5173')

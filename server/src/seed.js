@@ -1,4 +1,4 @@
-const { MONGO_URI } = require('./config/env');
+const { MONGO_URI, NODE_ENV } = require('./config/env');
 const { connectDB, disconnectDB } = require('./config/db');
 const { User } = require('./models/User');
 const { Expense } = require('./models/Expense');
@@ -25,40 +25,39 @@ function daysFromNow(days) {
 }
 
 async function seed() {
-  await connectDB(MONGO_URI);
-
-  console.log('[seed] Clearing existing demo users & data...');
-  const demoEmails = ['demo@expenselens.dev', 'admin@expenselens.dev'];
-  const existingUsers = await User.find({ email: { $in: demoEmails } }).select('_id');
-  const existingIds = existingUsers.map((u) => u._id);
-  if (existingIds.length > 0) {
-    await Promise.all([
-      Expense.deleteMany({ user: { $in: existingIds } }),
-      Budget.deleteMany({ user: { $in: existingIds } }),
-      User.deleteMany({ _id: { $in: existingIds } }),
-    ]);
+  if (NODE_ENV !== 'development') {
+    throw new Error('Database fixtures are for local development only.');
   }
 
-  const passwordHash = await User.hashPassword('Password123!');
+  const accounts = ['admin', 'member'].map((role) => {
+    const prefix = 'SEED_' + role.toUpperCase();
+    const email = process.env[prefix + '_EMAIL']?.trim().toLowerCase();
+    const password = process.env[prefix + '_PASSWORD'];
+    if (!email || !password || password.length < 12) {
+      throw new Error('Set ' + prefix + '_EMAIL and ' + prefix + '_PASSWORD (12+ characters) in server/.env.');
+    }
+    return { role, email, password };
+  });
+  if (accounts[0].email === accounts[1].email || accounts[0].password === accounts[1].password) {
+    throw new Error('Choose distinct emails and passwords for the local test accounts.');
+  }
 
-  const [adminUser, memberUser] = await User.create([
-    {
-      name: 'Arushi Admin',
-      email: 'admin@expenselens.dev',
-      passwordHash,
-      role: 'admin',
-      currency: 'INR',
-      teamName: 'Platform Ops',
-    },
-    {
-      name: 'Saichandu Demo',
-      email: 'demo@expenselens.dev',
-      passwordHash,
-      role: 'member',
-      currency: 'INR',
-      teamName: 'Core Engineering',
-    },
-  ]);
+  await connectDB(MONGO_URI);
+  if (await User.exists({ email: { $in: accounts.map(({ email }) => email) } })) {
+    console.log('[seed] A test account already exists. Skipping setup to preserve existing data.');
+    await disconnectDB();
+    return;
+  }
+
+  const users = await Promise.all(accounts.map(async ({ role, email, password }) => ({
+    name: role === 'admin' ? 'Test Administrator' : 'Test Member',
+    email,
+    passwordHash: await User.hashPassword(password),
+    role,
+    currency: 'INR',
+    teamName: 'Demo Team',
+  })));
+  const [adminUser, memberUser] = await User.insertMany(users);
 
   const memberExpenses = [
     // Current month personal
@@ -124,7 +123,7 @@ async function seed() {
     {
       user: memberUser._id,
       scope: 'team',
-      teamName: 'Core Engineering',
+      teamName: 'Demo Team',
       title: 'AWS Staging Cluster',
       amount: 6400,
       category: 'Cloud & Infra',
@@ -139,7 +138,7 @@ async function seed() {
     {
       user: memberUser._id,
       scope: 'team',
-      teamName: 'Core Engineering',
+      teamName: 'Demo Team',
       title: 'GitHub Copilot Business',
       amount: 1600,
       category: 'SaaS & Tools',
@@ -153,7 +152,7 @@ async function seed() {
     {
       user: memberUser._id,
       scope: 'team',
-      teamName: 'Core Engineering',
+      teamName: 'Demo Team',
       title: 'Team Sprint Offsite Cab',
       amount: 920,
       category: 'Travel',
@@ -176,7 +175,7 @@ async function seed() {
     {
       user: memberUser._id,
       scope: 'team',
-      teamName: 'Core Engineering',
+      teamName: 'Demo Team',
       title: 'AWS + Monitoring',
       amount: 7200,
       category: 'Cloud & Infra',
@@ -197,7 +196,7 @@ async function seed() {
     {
       user: memberUser._id,
       scope: 'team',
-      teamName: 'Core Engineering',
+      teamName: 'Demo Team',
       title: 'Domain & SSL Renewals',
       amount: 4200,
       category: 'Cloud & Infra',
@@ -228,7 +227,7 @@ async function seed() {
     {
       user: memberUser._id,
       scope: 'team',
-      teamName: 'Core Engineering',
+      teamName: 'Demo Team',
       title: 'CI/CD Runner Credits',
       amount: 5500,
       category: 'Cloud & Infra',
@@ -252,7 +251,7 @@ async function seed() {
     {
       user: adminUser._id,
       scope: 'team',
-      teamName: 'Platform Ops',
+      teamName: 'Demo Team',
       title: 'MongoDB Atlas M10 Production',
       amount: 4800,
       category: 'Cloud & Infra',
@@ -310,13 +309,11 @@ async function seed() {
   ]);
 
   console.log('[seed] Done!');
-  console.log('  Demo Member -> email: demo@expenselens.dev  | password: Password123!');
-  console.log('  Demo Admin  -> email: admin@expenselens.dev | password: Password123!');
   await disconnectDB();
 }
 
 seed().catch(async (err) => {
-  console.error('[seed] Failed:', err);
+  console.error('[seed] Failed:', err.name === 'Error' ? err.message : err.name);
   await disconnectDB();
   process.exit(1);
 });

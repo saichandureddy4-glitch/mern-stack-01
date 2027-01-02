@@ -8,6 +8,7 @@ const {
   login,
   logout,
   getMe,
+  getSession,
   updateProfile,
   changePassword,
 } = require('../controllers/authController');
@@ -41,6 +42,7 @@ router.post(
 
 router.post('/logout', logout);
 router.get('/me', protect, getMe);
+router.get('/session', protect, getSession);
 
 router.patch(
   '/profile',
@@ -53,6 +55,7 @@ router.patch(
       .withMessage('Name must be 2–80 characters.'),
     body('currency').optional().isIn(ALLOWED_CURRENCIES).withMessage('Unsupported currency.'),
     body('teamName').optional().trim().isLength({ max: 60 }).withMessage('Team name is too long.'),
+    body('email').optional().trim().isEmail().withMessage('Please enter a valid email address.'),
   ],
   validate,
   updateProfile

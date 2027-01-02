@@ -141,9 +141,9 @@ const getDashboardAnalytics = asyncHandler(async (req, res) => {
     })
     .sort((a, b) => b.percentUsed - a.percentUsed);
 
-  const overallLimit = budgetHealth
-    .filter((b) => b.category === 'Overall')
-    .reduce((sum, b) => sum + b.limitAmount, 0);
+  const overallBudgets = budgetHealth.filter((b) => b.category === 'Overall');
+  const overallLimit = overallBudgets.reduce((sum, b) => sum + b.limitAmount, 0);
+  const budgetedSpend = overallBudgets.reduce((sum, b) => sum + (scopeSplit[b.scope] || 0), 0);
 
   const recurringMonthlyEquivalent = Number(
     recurringItems
@@ -167,8 +167,8 @@ const getDashboardAnalytics = asyncHandler(async (req, res) => {
       prevTotalSpend,
       momChangePercent,
       overallBudgetLimit: overallLimit,
-      budgetRemaining: overallLimit > 0 ? Number((overallLimit - totalSpend).toFixed(2)) : null,
-      budgetPercentUsed: overallLimit > 0 ? Math.round((totalSpend / overallLimit) * 100) : null,
+      budgetRemaining: overallLimit > 0 ? Number((overallLimit - budgetedSpend).toFixed(2)) : null,
+      budgetPercentUsed: overallLimit > 0 ? Math.round((budgetedSpend / overallLimit) * 100) : null,
       recurringMonthlyEquivalent,
       recurringCount: recurringItems.length,
       pendingApprovals: pendingCount,

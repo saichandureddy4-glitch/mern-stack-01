@@ -43,7 +43,11 @@ router.post(
     body('date').optional().isISO8601().withMessage('Invalid date format.'),
     body('paymentMethod').optional().isIn(PAYMENT_METHODS).withMessage('Invalid payment method.'),
     body('notes').optional().trim().isLength({ max: 500 }).withMessage('Notes max 500 characters.'),
-    body('isRecurring').optional().isBoolean().withMessage('isRecurring must be boolean.'),
+    body('isRecurring')
+      .optional()
+      .isBoolean()
+      .withMessage('isRecurring must be boolean.')
+      .toBoolean(),
     body('recurringFrequency')
       .optional({ nullable: true })
       .isIn(RECURRING_FREQUENCIES)
@@ -69,7 +73,11 @@ router.patch(
     body('date').optional().isISO8601().withMessage('Invalid date format.'),
     body('paymentMethod').optional().isIn(PAYMENT_METHODS).withMessage('Invalid payment method.'),
     body('notes').optional().trim().isLength({ max: 500 }).withMessage('Notes max 500 characters.'),
-    body('isRecurring').optional().isBoolean().withMessage('isRecurring must be boolean.'),
+    body('isRecurring')
+      .optional()
+      .isBoolean()
+      .withMessage('isRecurring must be boolean.')
+      .toBoolean(),
     body('recurringFrequency')
       .optional({ nullable: true })
       .isIn(RECURRING_FREQUENCIES)

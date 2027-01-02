@@ -1,17 +1,104 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Target, UserRound } from 'lucide-react';
+import { demoOnly } from '../api/demo';
+import Brand from '../components/Brand';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { CURRENCIES } from '../utils/constants';
 
+function AuthPreview() {
+  return (
+    <aside className="auth-preview" aria-label="ExpenseLens overview">
+      <div className="auth-preview-grid" aria-hidden="true" />
+      <div className="auth-preview-content">
+        <div className="auth-preview-copy">
+          <h2>A clearer view<br />of your spending.</h2>
+          <p>Track personal and team expenses, set monthly budgets, and stay ahead of recurring bills.</p>
+        </div>
+        <figure className="auth-figure">
+          <div className="auth-mock">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-bold text-stone-600">Monthly spending</p>
+                <p className="mt-1 text-3xl font-extrabold tracking-tight text-stone-900 tabular-nums">₹48,620</p>
+              </div>
+              <span className="rounded-full bg-brand-100 px-2.5 py-1 text-[11px] font-bold text-brand-800">Last 6 months</span>
+            </div>
+            <div className="auth-mock-chart" aria-hidden="true">
+              {[['Oct', 43], ['Nov', 68], ['Dec', 53], ['Jan', 84], ['Feb', 72], ['Mar', 96]].map(([month, height]) => (
+                <div className="auth-mock-column" key={month}>
+                  <div className="auth-mock-track">
+                    <span style={{ height: height + '%' }} />
+                  </div>
+                  <span>{month}</span>
+                </div>
+              ))}
+            </div>
+            <div className="auth-budget-preview">
+              <span className="auth-budget-icon"><Target size={19} /></span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-stone-900">Monthly budget</p>
+                <p className="text-[11px] text-stone-600">₹11,380 remaining</p>
+              </div>
+              <div className="h-1.5 w-14 overflow-hidden rounded-full bg-brand-100 sm:w-20">
+                <div className="h-full w-4/5 rounded-full bg-brand-600" />
+              </div>
+            </div>
+          </div>
+          <figcaption>Example dashboard</figcaption>
+        </figure>
+      </div>
+    </aside>
+  );
+}
+
 export default function AuthPage() {
-  const { user, login, register } = useAuth();
+  const { user, loading } = useAuth();
+  if (loading) return null;
+  if (user) return <Navigate to="/" replace />;
+
+  return (
+    <main className="auth-layout">
+      <div className="auth-entry">
+        <div className="auth-brand"><Brand /></div>
+        <div className="auth-form-wrap">
+          {demoOnly ? <DemoWelcome /> : <AccountForm />}
+        </div>
+      </div>
+      <AuthPreview />
+    </main>
+  );
+}
+
+function DemoWelcome() {
+  const { openDemo } = useAuth();
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1>Member demo</h1>
+        <p className="auth-intro leading-relaxed">
+          Try the member dashboard with six months of sample expenses.
+          Add a bill, adjust a budget, or explore spending trends.
+        </p>
+      </div>
+      <button type="button" className="button-primary auth-submit" onClick={openDemo}>
+        Open member demo <ArrowRight size={17} />
+      </button>
+      <p className="text-xs leading-relaxed text-stone-600">
+        Changes stay in this tab and reset when you sign out.
+      </p>
+    </div>
+  );
+}
+
+function AccountForm() {
+  const { login, register, openDemo } = useAuth();
   const toast = useToast();
   const [mode, setMode] = useState('login');
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -19,17 +106,25 @@ export default function AuthPage() {
     currency: 'INR',
     teamName: 'Core Engineering',
   });
+  const isLogin = mode === 'login';
 
-  if (user) {
-    return <Navigate to="/" replace />;
-  }
+  const changeMode = (nextMode) => {
+    setMode(nextMode);
+    setError('');
+    setShowPassword(false);
+  };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const updateField = (event) => {
+    const { name, value } = event.target;
+    setForm((previous) => ({ ...previous, [name]: value }));
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setError('');
     setSubmitting(true);
     try {
-      if (mode === 'login') {
+      if (isLogin) {
         await login({ email: form.email, password: form.password });
         toast.success('Signed in!');
       } else {
@@ -43,162 +138,70 @@ export default function AuthPage() {
     }
   };
 
-  const fillDemo = (role) => {
-    setMode('login');
-    setError('');
-    setForm((prev) => ({
-      ...prev,
-      email: role === 'admin' ? 'admin@expenselens.dev' : 'demo@expenselens.dev',
-      password: 'Password123!',
-    }));
-  };
-
   return (
-    <div className="min-h-screen flex items-center justify-center bg-stone-50 p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-7 border border-stone-200 shadow-sm">
-        <div className="flex items-center gap-2.5 mb-6">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-700 text-white font-bold">
-            E
-          </div>
-          <div>
-            <h1 className="text-lg font-bold text-stone-900 leading-none">ExpenseLens</h1>
-            <p className="text-xs text-stone-500 mt-0.5">Personal &amp; Team Expense Tracker</p>
-          </div>
-        </div>
+    <>
+      <h1>{isLogin ? 'Welcome back' : 'Create your account'}</h1>
+      <p className="auth-intro">{isLogin ? 'Sign in to your ExpenseLens workspace.' : 'Start tracking personal and team expenses.'}</p>
+      <div className="auth-mode" role="group" aria-label="Account action">
+        <button type="button" aria-pressed={isLogin} disabled={submitting} onClick={() => changeMode('login')}>Sign in</button>
+        <button type="button" aria-pressed={!isLogin} disabled={submitting} onClick={() => changeMode('register')}>Create account</button>
+      </div>
 
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1 mb-5">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('login');
-              setError('');
-            }}
-            className={`rounded-lg py-2 text-xs font-semibold transition-colors ${
-              mode === 'login' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600'
-            }`}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('register');
-              setError('');
-            }}
-            className={`rounded-lg py-2 text-xs font-semibold transition-colors ${
-              mode === 'register' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600'
-            }`}
-          >
-            Create Account
-          </button>
-        </div>
+      {error && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800">{error}</p>}
 
-        {error && (
-          <div className="mb-4 rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-sm text-rose-700">
-            {error}
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {!isLogin && (
+          <div className="auth-field">
+            <label htmlFor="auth-name">Full name</label>
+            <input id="auth-name" name="name" autoComplete="name" required value={form.name}
+              onChange={updateField} placeholder="Your name" />
           </div>
         )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {mode === 'register' && (
-            <div>
-              <label className="block text-xs font-medium text-stone-700 mb-1">Full Name</label>
-              <input
-                type="text"
-                required
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="Saichandu Reddy"
-                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm focus:border-emerald-700 focus:outline-none"
-              />
-            </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-medium text-stone-700 mb-1">Email</label>
-            <input
-              type="email"
-              required
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              placeholder="you@example.com"
-              className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm focus:border-emerald-700 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-stone-700 mb-1">Password</label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-              placeholder="••••••••"
-              className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm focus:border-emerald-700 focus:outline-none"
-            />
-          </div>
-
-          {mode === 'register' && (
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium text-stone-700 mb-1">Currency</label>
-                <select
-                  value={form.currency}
-                  onChange={(e) => setForm({ ...form, currency: e.target.value })}
-                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm bg-white"
-                >
-                  {CURRENCIES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-stone-700 mb-1">Team</label>
-                <input
-                  type="text"
-                  value={form.teamName}
-                  onChange={(e) => setForm({ ...form, teamName: e.target.value })}
-                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
-                />
-              </div>
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-700 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 transition-colors"
-          >
-            <span>
-              {submitting ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Account'}
-            </span>
-            <ArrowRight className="h-4 w-4" />
-          </button>
-        </form>
-
-        <div className="mt-5 pt-4 border-t border-stone-100">
-          <p className="text-xs text-stone-500 mb-2">Quick demo accounts:</p>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => fillDemo('member')}
-              className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-100"
-            >
-              Fill Member Demo
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemo('admin')}
-              className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-100"
-            >
-              Fill Admin Demo
+        <div className="auth-field">
+          <label htmlFor="auth-email">Email address</label>
+          <input id="auth-email" type="email" name="email" autoComplete={isLogin ? 'username' : 'email'}
+            required value={form.email} onChange={updateField} placeholder="you@example.com" />
+        </div>
+        <div className="auth-field">
+          <label htmlFor="auth-password">Password</label>
+          <div className="relative">
+            <input id="auth-password" name="password" type={showPassword ? 'text' : 'password'}
+              autoComplete={isLogin ? 'current-password' : 'new-password'} required minLength={6}
+              value={form.password} onChange={updateField} placeholder="Enter your password" />
+            <button type="button" className="password-toggle" aria-label={showPassword ? 'Hide password' : 'Show password'}
+              onClick={() => setShowPassword(!showPassword)}>
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
         </div>
-      </div>
-    </div>
+
+        {!isLogin && (
+          <div className="grid grid-cols-2 gap-3">
+            <div className="auth-field">
+              <label htmlFor="auth-currency">Currency</label>
+              <select id="auth-currency" name="currency" value={form.currency} onChange={updateField}>
+                {CURRENCIES.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+              </select>
+            </div>
+            <div className="auth-field">
+              <label htmlFor="auth-team">Team</label>
+              <input id="auth-team" name="teamName" value={form.teamName} onChange={updateField} />
+            </div>
+          </div>
+        )}
+        <button type="submit" disabled={submitting} className="button-primary auth-submit">
+          {submitting ? 'Please wait…' : isLogin ? 'Sign in' : 'Create account'} <ArrowRight size={17} />
+        </button>
+      </form>
+
+      {isLogin && (
+        <div className="auth-demo">
+          <button type="button" className="button-secondary w-full" onClick={openDemo} disabled={submitting}>
+            <UserRound size={16} /> Open member demo
+          </button>
+          <p className="mt-2 text-center text-xs text-stone-600">Sample data resets on sign-out.</p>
+        </div>
+      )}
+    </>
   );
 }

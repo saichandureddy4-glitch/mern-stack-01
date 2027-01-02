@@ -1,15 +1,15 @@
 const mongoose = require('mongoose');
 
+mongoose.connection.on('error', (err) => {
+  console.error('[mongo] Connection error:', err.name);
+});
+
+mongoose.connection.on('disconnected', () => {
+  console.warn('[mongo] Disconnected from MongoDB');
+});
+
 async function connectDB(uri) {
   mongoose.set('strictQuery', true);
-
-  mongoose.connection.on('error', (err) => {
-    console.error('[mongo] Connection error:', err.message);
-  });
-
-  mongoose.connection.on('disconnected', () => {
-    console.warn('[mongo] Disconnected from MongoDB');
-  });
 
   const conn = await mongoose.connect(uri, {
     serverSelectionTimeoutMS: 8000,

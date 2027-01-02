@@ -7,7 +7,7 @@ export default function BudgetProgressBar({ budget, currency }) {
       ? 'bg-rose-600'
       : budget.status === 'warning'
       ? 'bg-amber-500'
-      : 'bg-emerald-700';
+      : 'bg-brand-600';
 
   const badgeStyle =
     budget.status === 'exceeded'
@@ -19,7 +19,7 @@ export default function BudgetProgressBar({ budget, currency }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="font-medium text-stone-800 flex items-center gap-1.5 min-w-0">
+        <span className="font-bold text-stone-800 flex items-center gap-1.5 min-w-0">
           <span className="truncate">{budget.category}</span>
           <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-stone-600">
             {budget.scope}
@@ -33,7 +33,7 @@ export default function BudgetProgressBar({ budget, currency }) {
             </span>
           )}
         </span>
-        <span className="font-mono text-[11px] tabular-nums text-stone-600 shrink-0">
+        <span className="text-[11px] tabular-nums text-stone-600 shrink-0">
           <strong className="text-stone-900">{formatCurrency(budget.spent, currency)}</strong> /{' '}
           {formatCurrency(budget.limitAmount, currency)}
         </span>

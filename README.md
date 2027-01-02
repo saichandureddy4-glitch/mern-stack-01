@@ -26,7 +26,7 @@ Individuals and growing teams often lose visibility into monthly burn, category 
   - Rate-limited auth routes, `helmet` security headers, strict CORS origin checks, and centralized error handling.
 - **Interactive Analytics Dashboard**
   - KPI cards: Total Spend (with Month-over-Month delta), Monthly Budget Left, Monthly Recurring Equivalent, and Pending Team Approvals.
-  - 6-Month Spending Trend (`AreaChart` comparing Personal vs. Team spend).
+  - 6-Month Spending Trend (`BarChart` comparing Personal vs. Team spend).
   - Category Split (`PieChart` donut with percentage breakdown).
   - Budget Health progress bars and Recent Transactions feed.
 - **Expense Ledger (Full CRUD + Export)**
@@ -51,7 +51,7 @@ Individuals and growing teams often lose visibility into monthly burn, category 
 | **Backend** | Node.js, Express.js, Mongoose ODM, JWT (`jsonwebtoken`), `bcryptjs`, `express-validator`, `helmet`, `express-rate-limit` |
 | **Database** | MongoDB (MongoDB Atlas or Local MongoDB) |
 | **Testing** | Node.js built-in test runner (`node --test`) + Supertest |
-| **Deployment** | Vercel (Frontend) + Render (Backend API) + MongoDB Atlas (Database) |
+| **Deployment** | Netlify (React and Express) + MongoDB Atlas (database) |
 
 ---
 
@@ -87,7 +87,7 @@ expenselens/
 │   │   ├── utils/              # Date math, CSV export, ApiError, asyncHandler
 │   │   ├── app.js              # Express app factory
 │   │   ├── server.js           # HTTP server entrypoint
-│   │   └── seed.js             # Idempotent demo data seeder
+│   │   └── seed.js             # Optional local development fixtures
 │   └── tests/
 │       └── api.test.js         # API integration test suite
 ├── docs/
@@ -120,7 +120,7 @@ Create `server/.env` from `server/.env.example`:
 PORT=5000
 NODE_ENV=development
 MONGO_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/expenselens?retryWrites=true&w=majority
-JWT_SECRET=replace_with_a_strong_random_secret_min_32_chars
+JWT_SECRET=
 JWT_EXPIRES_IN=7d
 CLIENT_URL=http://localhost:5173
 ```
@@ -131,13 +131,15 @@ CLIENT_URL=http://localhost:5173
 
 ## 6. Instructions to Run the Application
 
-### Seed Demo Data (Recommended)
-```bash
-npm run seed
-```
-This creates two demo accounts (also available as one-click fill buttons on the Sign In page):
-- **Demo Member:** `demo@expenselens.dev` / `Password123!`
-- **Demo Admin:** `admin@expenselens.dev` / `Password123!`
+### Member demo
+
+Choose **Open member demo** for anonymous access, or enter the designated demo credentials in the full app's sign-in form. Only the credential-based session displays the entered email. Both modes use fictional data in the current browser tab and reset on sign-out.
+
+In **Settings**, edit **Display name** and select **Save changes**. The name and initials update immediately and survive a refresh in the same tab. Ending the demo resets the name to **Demo Member**.
+
+To build the standalone demo for Netlify Drop, run `npm --prefix client ci` and `npm --prefix client run build:demo` from the project root. Upload the contents of `client/dist-demo` as a folder.
+
+For optional local API fixtures, set `SEED_MEMBER_EMAIL`, `SEED_MEMBER_PASSWORD`, `SEED_ADMIN_EMAIL`, and `SEED_ADMIN_PASSWORD` in your private development `server/.env` and run `npm run seed` against a fresh development database. Use different passwords of at least 12 characters. Existing accounts are preserved.
 
 ### Start Backend & Frontend Locally
 Open two terminals:
@@ -155,17 +157,22 @@ npm run dev:client
 npm test
 ```
 
-### Deploy Live Website (Free Tier)
-1. **Database:** Create a free M0 cluster on **MongoDB Atlas**, allow network access, and copy your `MONGO_URI`.
-2. **Backend (Render):** Connect this GitHub repo to [Render](https://render.com) using `render.yaml` (root directory `server`, start command `npm start`). Set `MONGO_URI` and `CLIENT_URL` (your Vercel URL).
-3. **Frontend (Vercel):** Import this GitHub repo into [Vercel](https://vercel.com) with Root Directory set to `client`. Set `VITE_API_URL=https://<your-render-service>.onrender.com/api` and deploy.
+### Deploy the complete project on Netlify
+
+1. Extract this archive. Upload the entire project to a new GitHub repository, keeping `netlify.toml`, `package.json`, `server/` and `client/` together at its root.
+2. In MongoDB Atlas, create a fresh database and a database user with access to that database. Copy the driver connection string with the database name included. Configure Atlas network access for your function's outbound addresses.
+3. In Netlify, import the GitHub repository. Keep the base directory at the repository root. The included `netlify.toml` builds React and packages Express as a Netlify Function. The frontend uses `/api` on the same domain. Leave `VITE_API_URL` unset.
+4. Add `MONGO_URI` and `JWT_SECRET` as private environment variables available to Functions. Use the Atlas connection string and a fresh random secret of at least 32 characters. Netlify provides the site URL. For additional trusted origins, set `CLIENT_URL` to a comma-separated list including the primary origin.
+5. Deploy and visit `/api/health` on the site. Check that `database` is `connected`. Use **Open member demo** for the isolated sample workspace. Use **Create account** to save your own expenses to MongoDB.
+
+The full application needs a Netlify build to package server functions. A manual static folder upload only publishes frontend files. Keep secrets in Netlify's environment settings. If you reuse a database that held earlier shared demo accounts, retire those accounts and rotate the signing secret before going live.
 
 ---
 
 ## 7. Screenshots / Demonstration
 
-> **Live Demo URL:** `<Add your Vercel URL here after deployment>`  
-> **API Health Check:** `<Add your Render URL here>/api/health`
+> **Live Demo URL:** `<Add your Netlify URL here after deployment>`
+> **API Health Check:** `<Add your Netlify URL here>/api/health`
 
 *(Add screenshots of your Dashboard, Expenses Ledger, Budgets, Recurring Bills, and Admin Console in `docs/screenshots/` and link them here before final submission.)*
 

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Repeat, Plus, CheckCircle2, CalendarClock, Trash2 } from 'lucide-react';
-import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import ExpenseModal from '../components/ExpenseModal';
@@ -9,7 +8,7 @@ import EmptyState from '../components/EmptyState';
 import { formatCurrency, formatDate } from '../utils/format';
 
 export default function RecurringPage() {
-  const { user } = useAuth();
+  const { user, api } = useAuth();
   const toast = useToast();
   const currency = user?.currency || 'INR';
 
@@ -31,7 +30,7 @@ export default function RecurringPage() {
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [api, toast]);
 
   useEffect(() => {
     loadRecurring();
@@ -76,20 +75,20 @@ export default function RecurringPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="page-heading">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-stone-900">
+          <h1>
             Recurring Bills
           </h1>
           <p className="text-sm text-stone-500 mt-0.5">
-            Subscriptions, rent, and retainers — log a payment to advance the next due date
+            Track subscriptions, rent, and upcoming payments.
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+          className="button-primary"
         >
           <Plus className="h-3.5 w-3.5" />
           Add recurring
@@ -97,7 +96,7 @@ export default function RecurringPage() {
       </div>
 
       {loading ? (
-        <div className="rounded-2xl bg-white border border-stone-200 p-12 text-center text-sm text-stone-500">
+        <div className="surface p-12 text-center text-sm text-stone-500">
           Loading recurring bills...
         </div>
       ) : items.length === 0 ? (
@@ -109,26 +108,26 @@ export default function RecurringPage() {
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+              className="button-primary"
             >
               Add recurring
             </button>
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {items.map((item) => {
             const soon = isDueOrSoon(item.nextDueDate);
             return (
               <div
                 key={item._id}
-                className="rounded-2xl bg-white border border-stone-200 p-5 shadow-card flex flex-col justify-between gap-4"
+                className="surface p-5 flex flex-col justify-between gap-4"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="inline-flex items-center rounded bg-stone-100 px-2 py-0.5 text-[11px] font-medium capitalize text-stone-700">
-                        {item.recurringFrequency} · {item.scope}
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold capitalize text-brand-800">
+                        <Repeat size={12} /> {item.recurringFrequency} · {item.scope}
                       </span>
                       <h3 className="mt-2 text-base font-semibold text-stone-900">{item.title}</h3>
                       <p className="text-xs text-stone-500">{item.category}</p>
@@ -143,7 +142,7 @@ export default function RecurringPage() {
                     </button>
                   </div>
 
-                  <p className="mt-4 font-mono text-2xl font-semibold text-stone-900 tabular-nums">
+                  <p className="mt-4 text-2xl font-extrabold tracking-tight text-stone-900 tabular-nums">
                     {formatCurrency(item.amount, currency)}
                   </p>
                 </div>
@@ -162,7 +161,7 @@ export default function RecurringPage() {
                     type="button"
                     disabled={loggingId === item._id}
                     onClick={() => handleLogPayment(item._id)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+                    className="button-secondary"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     {loggingId === item._id ? 'Logging...' : 'Log payment'}

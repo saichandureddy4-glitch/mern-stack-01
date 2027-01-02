@@ -1,61 +1,118 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus } from 'lucide-react';
 import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  PieChart,
-  Pie,
-  Cell,
+  AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2,
+  ClipboardCheck, Plus, ReceiptText, Repeat, Target, Wallet,
+} from 'lucide-react';
+import {
+  Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
-import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import ExpenseModal from '../components/ExpenseModal';
 import BudgetProgressBar from '../components/BudgetProgressBar';
+import StatCard from '../components/StatCard';
 import { CATEGORY_COLORS, STATUS_STYLES } from '../utils/constants';
-import {
-  currentMonthKey,
-  formatCurrency,
-  formatDate,
-  formatMonthLabel,
-} from '../utils/format';
+import { currentMonthKey, formatCurrency, formatDate, formatMonthLabel } from '../utils/format';
+
+const chartTooltip = {
+  contentStyle: {
+    border: '1px solid #e6e1ef', borderRadius: 12,
+    boxShadow: '0 8px 24px #25125015', fontSize: 12,
+  },
+};
+const tickStyle = { fontSize: 11, fill: '#6d6580' };
+const compactNumber = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
+
+function DashboardPanel({ title, subtitle, className = '', action, children }) {
+  return (
+    <section className={'dashboard-panel surface ' + className}>
+      <div className="dashboard-panel-heading">
+        <div>
+          <h2>{title}</h2>
+          {subtitle && <p>{subtitle}</p>}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function PanelLink({ to, children }) {
+  return <Link to={to} className="panel-link">{children}<ArrowRight size={14} /></Link>;
+}
+
+function CategoryChart({ categories, currency, loading }) {
+  if (!categories.length) {
+    return (
+      <p className="dashboard-empty">
+        <ReceiptText size={21} />
+        {loading ? 'Loading categories…' : 'No expenses for this period.'}
+      </p>
+    );
+  }
+
+  const total = categories.reduce((sum, category) => sum + category.total, 0);
+  return (
+    <div className="category-chart">
+      <div className="donut">
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+          <PieChart>
+            <Pie data={categories} dataKey="total" nameKey="category" innerRadius="76%" outerRadius="98%"
+              paddingAngle={categories.length > 1 ? 4 : 0} startAngle={90} endAngle={-270}
+              stroke="none" isAnimationActive={false}>
+              {categories.map(({ category }) => (
+                <Cell key={category} fill={CATEGORY_COLORS[category] || '#a397ba'} />
+              ))}
+            </Pie>
+            <Tooltip {...chartTooltip} formatter={(value) => formatCurrency(value, currency)} />
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="donut-label">
+          <strong>{categories.length}</strong>
+          <span>{categories.length === 1 ? 'category' : 'categories'}</span>
+        </div>
+      </div>
+      <ul className="category-legend" aria-label="Spending by category">
+        {categories.map(({ category, total: amount }) => (
+          <li key={category}>
+            <span className="chart-dot" style={{ backgroundColor: CATEGORY_COLORS[category] || '#a397ba' }} />
+            <span className="min-w-0 flex-1 break-words">{category}</span>
+            <strong className="tabular-nums" title={formatCurrency(amount, currency)}>
+              {total > 0 ? Math.round(amount / total * 100) : 0}%
+            </strong>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user, api } = useAuth();
   const toast = useToast();
   const currency = user?.currency || 'INR';
-
   const [month, setMonth] = useState(currentMonthKey());
   const [scope, setScope] = useState('all');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
 
-  const loadDashboard = useCallback(
-    async (signal) => {
-      setLoading(true);
-      try {
-        const res = await api.get('/analytics/dashboard', {
-          params: { month, scope },
-          signal,
-        });
-        setData(res.data);
-      } catch (err) {
-        if (err.name !== 'CanceledError' && err.code !== 'ERR_CANCELED') {
-          toast.error(err.message);
-        }
-      } finally {
-        setLoading(false);
+  const loadDashboard = useCallback(async (signal) => {
+    setLoading(true);
+    try {
+      const res = await api.get('/analytics/dashboard', { params: { month, scope }, signal });
+      if (!signal?.aborted) setData(res.data);
+    } catch (err) {
+      if (!signal?.aborted && err.name !== 'CanceledError' && err.code !== 'ERR_CANCELED') {
+        setData(null);
+        toast.error(err.message);
       }
-    },
-    [month, scope, toast]
-  );
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, [api, month, scope, toast]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -69,254 +126,192 @@ export default function DashboardPage() {
     loadDashboard();
   };
 
-  const kpis = data?.kpis || {};
-  const trendData = useMemo(
-    () =>
-      (data?.monthlyTrend || []).map((item) => ({
-        ...item,
-        label: formatMonthLabel(item.month).split(' ')[0],
-      })),
-    [data?.monthlyTrend]
-  );
+  const kpis = data?.kpis ?? {};
+  const monthLabel = formatMonthLabel(month);
+  const monthlyChange = kpis.momChangePercent;
+  const ChangeIcon = monthlyChange < 0 ? ArrowDownRight : ArrowUpRight;
+  const trendData = (data?.monthlyTrend ?? []).map((item) => ({
+    ...item,
+    label: formatMonthLabel(item.month).split(' ')[0],
+  }));
+  const budgetAlerts = (data?.budgetHealth ?? []).filter((budget) => budget.status !== 'ok');
 
   return (
-    <div className="space-y-6">
-      {/* Simple Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="dashboard">
+      <div className="page-heading">
         <div>
-          <h1 className="text-2xl font-bold text-stone-900">Dashboard</h1>
-          <p className="text-sm text-stone-500">
-            {formatMonthLabel(month)} · {scope === 'all' ? 'Personal & Team' : scope}
-          </p>
+          <h1>Dashboard</h1>
+          <p>Track your spending, budgets, and upcoming bills.</p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg bg-stone-200/70 p-1">
-            {['all', 'personal', 'team'].map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setScope(s)}
-                className={`rounded-md px-3 py-1 text-xs font-semibold capitalize ${
-                  scope === s ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600'
-                }`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-
-          <input
-            type="month"
-            value={month}
-            onChange={(e) => setMonth(e.target.value)}
-            className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-700"
-          />
-
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add Expense
+        <div className="flex flex-wrap items-center gap-2.5">
+          <input type="month" className="month-control" aria-label="Reporting month" value={month}
+            onChange={(event) => { if (event.target.value) setMonth(event.target.value); }} />
+          <button type="button" className="button-primary" onClick={() => setModalOpen(true)}>
+            <Plus size={17} /> Add expense
           </button>
         </div>
       </div>
 
-      {/* 3 Clean Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl bg-white border border-stone-200 p-5">
-          <p className="text-xs font-medium text-stone-500">Total Spent</p>
-          <p className="mt-1.5 text-2xl font-bold text-stone-900 tabular-nums">
-            {loading ? '—' : formatCurrency(kpis.totalSpend, currency)}
-          </p>
-          <p className="mt-1 text-xs text-stone-500">
-            {kpis.expenseCount || 0} transactions
-            {kpis.momChangePercent !== null && kpis.momChangePercent !== undefined
-              ? ` · ${kpis.momChangePercent > 0 ? '+' : ''}${kpis.momChangePercent}% vs last month`
-              : ''}
-          </p>
+      <div className="spending-summary" aria-busy={loading}>
+        <div className="summary-art" aria-hidden="true">
+          <div className="summary-orbits" />
         </div>
-
-        <div className="rounded-2xl bg-white border border-stone-200 p-5">
-          <p className="text-xs font-medium text-stone-500">Monthly Budget Left</p>
-          <p className="mt-1.5 text-2xl font-bold text-stone-900 tabular-nums">
-            {loading
-              ? '—'
-              : kpis.overallBudgetLimit > 0
-              ? formatCurrency(kpis.budgetRemaining, currency)
-              : 'Not set'}
-          </p>
-          <p className="mt-1 text-xs text-stone-500">
-            {kpis.overallBudgetLimit > 0
-              ? `${kpis.budgetPercentUsed}% of ${formatCurrency(kpis.overallBudgetLimit, currency)}`
-              : 'Set a cap in Budgets'}
-          </p>
+        <div className="relative min-w-0">
+          <div className="summary-label">
+            <span className="summary-icon"><Wallet size={17} /></span>
+            <span>Total spent <span className="summary-date">· {monthLabel}</span></span>
+          </div>
+          <p className="summary-value tabular-nums">{loading || !data ? '—' : formatCurrency(kpis.totalSpend, currency)}</p>
+          <div className="summary-details">
+            {loading ? 'Loading spending…' : data ? (
+              <>
+                <span>{kpis.expenseCount ?? 0} {kpis.expenseCount === 1 ? 'transaction' : 'transactions'}</span>
+                {monthlyChange != null && (
+                  <>
+                    <span className="summary-change"><ChangeIcon size={14} />{Math.abs(monthlyChange)}%</span>
+                    <span>vs. last month</span>
+                  </>
+                )}
+              </>
+            ) : 'Spending data unavailable'}
+          </div>
         </div>
-
-        <div className="rounded-2xl bg-white border border-stone-200 p-5">
-          <p className="text-xs font-medium text-stone-500">Monthly Recurring</p>
-          <p className="mt-1.5 text-2xl font-bold text-stone-900 tabular-nums">
-            {loading ? '—' : formatCurrency(kpis.recurringMonthlyEquivalent, currency)}
-          </p>
-          <p className="mt-1 text-xs text-stone-500">
-            {kpis.recurringCount || 0} active bills · {kpis.pendingApprovals || 0} pending approvals
-          </p>
+        <div className="scope-switch" role="group" aria-label="Expense scope">
+          {[['all', 'All expenses'], ['personal', 'Personal'], ['team', 'Team']].map(([value, label]) => (
+            <button type="button" key={value} aria-pressed={scope === value} onClick={() => setScope(value)}>
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* 2 Charts Side-by-Side */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl bg-white border border-stone-200 p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold text-stone-900">6-Month Spending</h2>
-            <div className="flex items-center gap-3 text-xs text-stone-600">
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-xs bg-emerald-700" />
-                Personal
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-xs bg-blue-700" />
-                Team
-              </span>
-            </div>
-          </div>
-
-          <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={trendData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E7E5E4" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#78716C' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#78716C' }} axisLine={false} tickLine={false} />
-                <Tooltip formatter={(value) => formatCurrency(value, currency)} />
-                <Bar dataKey="personal" name="Personal" stackId="a" fill="#15803D" radius={[0, 0, 4, 4]} />
-                <Bar dataKey="team" name="Team" stackId="a" fill="#1D4ED8" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-white border border-stone-200 p-5 flex flex-col">
-          <h2 className="text-sm font-semibold text-stone-900 mb-3">By Category</h2>
-          {data?.categoryBreakdown?.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 items-center gap-4 flex-1">
-              <div className="h-44 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={data.categoryBreakdown}
-                      dataKey="total"
-                      nameKey="category"
-                      innerRadius={42}
-                      outerRadius={68}
-                      paddingAngle={2}
-                    >
-                      {data.categoryBreakdown.map((entry) => (
-                        <Cell
-                          key={entry.category}
-                          fill={CATEGORY_COLORS[entry.category] || '#A8A29E'}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(value) => formatCurrency(value, currency)} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="space-y-2">
-                {data.categoryBreakdown.slice(0, 5).map((item) => (
-                  <div key={item.category} className="flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-2 text-stone-700 truncate">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: CATEGORY_COLORS[item.category] || '#A8A29E' }}
-                      />
-                      <span className="truncate">{item.category}</span>
-                    </span>
-                    <span className="font-medium text-stone-900 tabular-nums ml-2 shrink-0">
-                      {formatCurrency(item.total, currency)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="flex-1 flex items-center justify-center text-sm text-stone-400 py-10">
-              No expenses recorded this month.
-            </div>
-          )}
-        </div>
+      <div className="dashboard-stats">
+        <StatCard title="Budget remaining" icon={Target} accent="violet"
+          value={loading || !data ? '—' : kpis.overallBudgetLimit > 0 ? formatCurrency(kpis.budgetRemaining, currency) : 'Not set'}
+          subtitle={data && (kpis.overallBudgetLimit > 0
+            ? kpis.budgetPercentUsed + '% of ' + formatCurrency(kpis.overallBudgetLimit, currency) + ' used'
+            : 'Set a monthly limit in Budgets')} />
+        <StatCard title="Monthly recurring" icon={Repeat} accent="teal"
+          value={loading || !data ? '—' : formatCurrency(kpis.recurringMonthlyEquivalent, currency)}
+          subtitle={data && (kpis.recurringCount ?? 0) + (kpis.recurringCount === 1 ? ' active bill' : ' active bills')} />
+        <StatCard title="Pending approvals" icon={ClipboardCheck} accent="amber"
+          value={loading || !data ? '—' : kpis.pendingApprovals ?? 0}
+          subtitle="Team expenses awaiting review" />
       </div>
 
-      {/* Budgets & Recent Expenses */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl bg-white border border-stone-200 p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold text-stone-900">Budgets</h2>
-            <Link to="/budgets" className="text-xs font-semibold text-emerald-700 hover:underline">
-              Manage →
-            </Link>
-          </div>
-          {data?.budgetHealth?.length > 0 ? (
-            <div className="space-y-4">
-              {data.budgetHealth.map((b) => (
-                <BudgetProgressBar key={b._id} budget={b} currency={currency} />
-              ))}
+      <div className="dashboard-charts">
+        <DashboardPanel title="Spending trend" subtitle="Personal and team expenses over six months"
+          action={
+            <div className="trend-legend" aria-label="Chart legend">
+              <span><i className="chart-dot bg-brand-600" />Personal</span>
+              <span><i className="chart-dot bg-[#bcaaf7]" />Team</span>
             </div>
-          ) : (
-            <p className="text-xs text-stone-400 py-6 text-center">
-              No budgets set for {formatMonthLabel(month)}.
-            </p>
-          )}
-        </div>
-
-        <div className="rounded-2xl bg-white border border-stone-200 p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold text-stone-900">Recent Expenses</h2>
-            <Link to="/expenses" className="text-xs font-semibold text-emerald-700 hover:underline">
-              View all →
-            </Link>
+          }>
+          <div className="trend-chart" aria-label="Spending over six months">
+            {trendData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                <BarChart data={trendData} barGap={4} barSize={17} margin={{ top: 8, right: 5, bottom: 0, left: 0 }}>
+                  <CartesianGrid stroke="#ece8f2" strokeDasharray="4 4" vertical={false} />
+                  <XAxis dataKey="label" tick={tickStyle} axisLine={false} tickLine={false} tickMargin={10} />
+                  <YAxis width={41} tick={tickStyle} axisLine={false} tickLine={false} tickMargin={7}
+                    tickFormatter={(value) => compactNumber.format(value)} />
+                  <Tooltip {...chartTooltip} cursor={{ fill: '#f4efff' }}
+                    formatter={(value) => formatCurrency(value, currency)} />
+                  <Bar dataKey="personal" name="Personal" fill="#6946db" radius={[5, 5, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="team" name="Team" fill="#bcaaf7" radius={[5, 5, 0, 0]} isAnimationActive={false} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <p className="dashboard-empty h-full">{loading ? 'Loading spending…' : 'Spending trend unavailable.'}</p>
+            )}
           </div>
+        </DashboardPanel>
 
+        <DashboardPanel title="Spending by category" subtitle={monthLabel}>
+          <CategoryChart categories={data?.categoryBreakdown ?? []} currency={currency} loading={loading} />
+        </DashboardPanel>
+      </div>
+
+      <div className="dashboard-lists">
+        <DashboardPanel title="Recent expenses" action={<PanelLink to="/expenses">View ledger</PanelLink>}>
           {data?.recentExpenses?.length > 0 ? (
-            <div className="divide-y divide-stone-100">
-              {data.recentExpenses.map((exp) => (
-                <div key={exp._id} className="flex items-center justify-between py-2.5 gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="truncate text-sm font-medium text-stone-900">{exp.title}</p>
-                      <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold capitalize ${
-                          STATUS_STYLES[exp.status] || STATUS_STYLES.approved
-                        }`}
-                      >
-                        {exp.status}
-                      </span>
-                    </div>
-                    <p className="text-xs text-stone-500">
-                      {exp.category} · {exp.scope} · {formatDate(exp.date)}
-                    </p>
+            <ul className="divide-y divide-stone-100">
+              {data.recentExpenses.map((expense) => (
+                <li key={expense._id} className="dashboard-row">
+                  <span className="expense-row-icon"><ReceiptText size={17} /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold">{expense.title}</p>
+                    <p className="mt-0.5 text-xs text-stone-600">{expense.category} · {expense.scope} · {formatDate(expense.date)}</p>
                   </div>
-                  <p className="text-sm font-semibold text-stone-900 tabular-nums shrink-0">
-                    {formatCurrency(exp.amount, currency)}
-                  </p>
-                </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm font-bold tabular-nums">{formatCurrency(expense.amount, currency)}</p>
+                    <span className={'mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold capitalize ' + (STATUS_STYLES[expense.status] || STATUS_STYLES.approved)}>
+                      {expense.status}
+                    </span>
+                  </div>
+                </li>
               ))}
+            </ul>
+          ) : <p className="dashboard-empty">{loading ? 'Loading expenses…' : 'No recent expenses.'}</p>}
+        </DashboardPanel>
+
+        <DashboardPanel title="Budget health" action={<PanelLink to="/budgets">Manage budgets</PanelLink>}>
+          {data?.budgetHealth?.length > 0 ? (
+            <div className="space-y-5">
+              {data.budgetHealth.map((budget) => <BudgetProgressBar key={budget._id} budget={budget} currency={currency} />)}
             </div>
+          ) : <p className="dashboard-empty">{loading ? 'Loading budgets…' : 'No budgets set for ' + monthLabel + '.'}</p>}
+        </DashboardPanel>
+
+        <DashboardPanel title="Upcoming renewals" action={<PanelLink to="/recurring">View recurring</PanelLink>}>
+          {data?.upcomingRecurring?.length > 0 ? (
+            <ul className="divide-y divide-stone-100">
+              {data.upcomingRecurring.map((item) => {
+                const days = Math.ceil((new Date(item.nextDueDate) - new Date(new Date().toDateString())) / 86400000);
+                const label = days < 0 ? 'Overdue by ' + Math.abs(days) + 'd' : days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : 'In ' + days + ' days';
+                const tone = days < 0 ? 'bg-rose-50 text-rose-700' : days <= 3 ? 'bg-amber-50 text-amber-800' : 'bg-stone-100 text-stone-700';
+                return (
+                  <li key={item._id} className="dashboard-row">
+                    <span className="expense-row-icon"><Repeat size={17} /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold">{item.title}</p>
+                      <p className="mt-0.5 text-xs text-stone-600">{item.category} · {formatDate(item.nextDueDate)}</p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-sm font-bold tabular-nums">{formatCurrency(item.amount, currency)}</p>
+                      <span className={'mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ' + tone}>{label}</span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <p className="dashboard-empty">{loading ? 'Loading renewals…' : 'No bills due in the next 30 days.'}</p>}
+        </DashboardPanel>
+
+        <DashboardPanel title="Budget alerts">
+          {budgetAlerts.length > 0 ? (
+            <ul className="space-y-2">
+              {budgetAlerts.map((budget) => (
+                <li key={budget._id} className={'flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-xs ' + (budget.status === 'exceeded' ? 'bg-rose-50 text-rose-800' : 'bg-amber-50 text-amber-900')}>
+                  <AlertTriangle size={16} className="shrink-0" />
+                  <div>
+                    <p className="font-bold">{budget.category} · {budget.scope} · {budget.percentUsed}% used</p>
+                    <p className="mt-0.5">{formatCurrency(budget.spent, currency)} of {formatCurrency(budget.limitAmount, currency)}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
           ) : (
-            <p className="text-sm text-stone-400 py-8 text-center">
-              No expenses yet. Click &ldquo;Add Expense&rdquo; to begin.
+            <p className="dashboard-empty">
+              {data && <CheckCircle2 size={20} />}
+              {loading ? 'Checking budgets…' : data ? 'No budget alerts for this period.' : 'Budget alerts unavailable.'}
             </p>
           )}
-        </div>
+        </DashboardPanel>
       </div>
 
-      <ExpenseModal
-        open={modalOpen}
-        defaultTeamName={user?.teamName}
-        onClose={() => setModalOpen(false)}
-        onSave={handleCreateExpense}
-      />
+      <ExpenseModal open={modalOpen} defaultTeamName={user?.teamName}
+        onClose={() => setModalOpen(false)} onSave={handleCreateExpense} />
     </div>
   );
 }

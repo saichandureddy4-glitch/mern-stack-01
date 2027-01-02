@@ -25,6 +25,7 @@ export default function ExpenseModal({ open, expense, defaultTeamName = '', onCl
   const [form, setForm] = useState(INITIAL_FORM);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const isEditing = Boolean(expense?._id);
 
   useEffect(() => {
     if (!open) return;
@@ -95,16 +96,16 @@ export default function ExpenseModal({ open, expense, defaultTeamName = '', onCl
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-lg rounded-2xl bg-white p-6 shadow-modal border border-slate-200 my-8">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-          <h2 className="text-lg font-semibold text-slate-900">
-            {expense ? 'Edit Expense' : 'Add New Expense'}
+      <div className="fixed inset-0 bg-[#1c103c]/50 backdrop-blur-sm" onClick={onClose} />
+      <div role="dialog" aria-labelledby="expense-dialog-title" className="surface relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto p-4 shadow-modal sm:p-6">
+        <div className="flex items-center justify-between border-b border-stone-100 pb-4">
+          <h2 id="expense-dialog-title" className="text-lg font-extrabold tracking-tight text-stone-900">
+            {isEditing ? 'Edit Expense' : 'Add New Expense'}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Close dialog" className="rounded-lg p-1 text-stone-600 hover:bg-stone-100 hover:text-stone-700"
           >
             <X className="h-5 w-5" />
           </button>
@@ -119,12 +120,13 @@ export default function ExpenseModal({ open, expense, defaultTeamName = '', onCl
 
           {/* Scope switcher */}
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1.5">Expense Scope</label>
-            <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
+            <label className="block text-xs font-medium text-stone-600 mb-1.5">Expense Scope</label>
+            <div role="group" aria-label="Expense scope" className="grid grid-cols-2 gap-2 rounded-xl bg-stone-100 p-1">
               {['personal', 'team'].map((s) => (
                 <button
                   key={s}
                   type="button"
+                  aria-pressed={form.scope === s}
                   onClick={() =>
                     setForm((prev) => ({
                       ...prev,
@@ -134,8 +136,8 @@ export default function ExpenseModal({ open, expense, defaultTeamName = '', onCl
                   }
                   className={`rounded-lg py-1.5 text-sm font-medium capitalize transition-all ${
                     form.scope === s
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white font-bold text-brand-800 shadow-sm'
+                      : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
                   {s}
@@ -146,33 +148,35 @@ export default function ExpenseModal({ open, expense, defaultTeamName = '', onCl
 
           {form.scope === 'team' && (
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Team / Project</label>
+              <label className="block text-xs font-medium text-stone-600 mb-1">Team / Project</label>
               <input
                 type="text"
                 value={form.teamName}
                 onChange={(e) => setForm({ ...form, teamName: e.target.value })}
                 placeholder="e.g. Platform Infra"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
               />
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-slate-600 mb-1">Title *</label>
+              <label htmlFor="expense-title" className="block text-xs font-medium text-stone-600 mb-1">Title *</label>
               <input
+                id="expense-title"
                 type="text"
                 required
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 placeholder="e.g. AWS EC2 Staging Cluster or Team Lunch"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Amount *</label>
+              <label htmlFor="expense-amount" className="block text-xs font-medium text-stone-600 mb-1">Amount *</label>
               <input
+                id="expense-amount"
                 type="number"
                 step="0.01"
                 min="0.01"
@@ -180,27 +184,27 @@ export default function ExpenseModal({ open, expense, defaultTeamName = '', onCl
                 value={form.amount}
                 onChange={(e) => setForm({ ...form, amount: e.target.value })}
                 placeholder="0.00"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm tabular-nums focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm tabular-nums focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Date *</label>
+              <label className="block text-xs font-medium text-stone-600 mb-1">Date *</label>
               <input
                 type="date"
                 required
                 value={form.date}
                 onChange={(e) => setForm({ ...form, date: e.target.value })}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Category *</label>
+              <label className="block text-xs font-medium text-stone-600 mb-1">Category *</label>
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm bg-white focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
               >
                 {EXPENSE_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -211,11 +215,11 @@ export default function ExpenseModal({ open, expense, defaultTeamName = '', onCl
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Payment Method</label>
+              <label className="block text-xs font-medium text-stone-600 mb-1">Payment Method</label>
               <select
                 value={form.paymentMethod}
                 onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm bg-white focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
               >
                 {PAYMENT_METHODS.map((pm) => (
                   <option key={pm} value={pm}>
@@ -227,9 +231,9 @@ export default function ExpenseModal({ open, expense, defaultTeamName = '', onCl
           </div>
 
           {/* Recurring toggle */}
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+          <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3.5">
             <label className="flex items-center justify-between cursor-pointer">
-              <span className="flex items-center gap-2 text-sm font-medium text-slate-800">
+              <span className="flex items-center gap-2 text-sm font-medium text-stone-800">
                 <Repeat className="h-4 w-4 text-emerald-600" />
                 Recurring expense / subscription
               </span>
@@ -237,18 +241,18 @@ export default function ExpenseModal({ open, expense, defaultTeamName = '', onCl
                 type="checkbox"
                 checked={form.isRecurring}
                 onChange={(e) => setForm({ ...form, isRecurring: e.target.checked })}
-                className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                className="h-4 w-4 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500"
               />
             </label>
 
             {form.isRecurring && (
-              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-slate-200">
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-stone-200">
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Frequency</label>
+                  <label className="block text-xs font-medium text-stone-600 mb-1">Frequency</label>
                   <select
                     value={form.recurringFrequency}
                     onChange={(e) => setForm({ ...form, recurringFrequency: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm bg-white"
+                    className="w-full rounded-xl border border-stone-300 px-3 py-1.5 text-sm bg-white"
                   >
                     {RECURRING_FREQUENCIES.map((f) => (
                       <option key={f.value} value={f.value}>
@@ -258,14 +262,14 @@ export default function ExpenseModal({ open, expense, defaultTeamName = '', onCl
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                  <label className="block text-xs font-medium text-stone-600 mb-1">
                     Next Due Date (optional)
                   </label>
                   <input
                     type="date"
                     value={form.nextDueDate}
                     onChange={(e) => setForm({ ...form, nextDueDate: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm bg-white"
+                    className="w-full rounded-xl border border-stone-300 px-3 py-1.5 text-sm bg-white"
                   />
                 </div>
               </div>
@@ -273,13 +277,13 @@ export default function ExpenseModal({ open, expense, defaultTeamName = '', onCl
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Notes</label>
+            <label className="block text-xs font-medium text-stone-600 mb-1">Notes</label>
             <textarea
               rows={2}
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
               placeholder="Optional invoice ID, vendor, or context..."
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+              className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
             />
           </div>
 
@@ -287,16 +291,16 @@ export default function ExpenseModal({ open, expense, defaultTeamName = '', onCl
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-xl border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-xl bg-emerald-700 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+              className="button-primary"
             >
-              {submitting ? 'Saving...' : expense ? 'Save Changes' : 'Add Expense'}
+              {submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Add Expense'}
             </button>
           </div>
         </form>

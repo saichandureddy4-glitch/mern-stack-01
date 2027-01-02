@@ -31,18 +31,28 @@ function computeNextDueDate(fromDate, frequency) {
     throw new Error('Invalid base date for recurring schedule');
   }
 
+  const addMonths = (count) => {
+    const originalDay = next.getUTCDate();
+    next.setUTCDate(1);
+    next.setUTCMonth(next.getUTCMonth() + count);
+    const lastDay = new Date(
+      Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0)
+    ).getUTCDate();
+    next.setUTCDate(Math.min(originalDay, lastDay));
+  };
+
   switch (frequency) {
     case 'weekly':
       next.setUTCDate(next.getUTCDate() + 7);
       break;
     case 'monthly':
-      next.setUTCMonth(next.getUTCMonth() + 1);
+      addMonths(1);
       break;
     case 'quarterly':
-      next.setUTCMonth(next.getUTCMonth() + 3);
+      addMonths(3);
       break;
     case 'yearly':
-      next.setUTCFullYear(next.getUTCFullYear() + 1);
+      addMonths(12);
       break;
     default:
       return null;
