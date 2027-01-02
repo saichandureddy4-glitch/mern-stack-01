@@ -1,0 +1,19 @@
+{
+  "name": "ExpenseLens — Personal & Team Ledger",
+  "short_name": "ExpenseLens",
+  "description": "Track personal and team expenses, monthly budgets, and recurring bills.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F7F6FB",
+  "theme_color": "#6745D9",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

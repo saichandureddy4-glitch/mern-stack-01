@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+server/node_modules/
+client/node_modules/
+
+# Build output
+client/dist/
+client/dist-demo/
+
+# Environment variables (NEVER commit secrets)
+.env
+server/.env
+client/.env
+*.local
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+coverage/
+.vscode/settings.json
+
+# Object file
+*.o
+
+# Ada Library Information
+*.ali

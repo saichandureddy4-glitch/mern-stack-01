@@ -1,0 +1,18 @@
+{
+  "name": "expenselens",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ExpenseLens - Personal & Team Expense Tracker (MERN Stack)",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "start:app": "npm run build && npm --prefix server start",
+    "seed": "npm --prefix server run seed",
+    "test": "npm --prefix server test"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
